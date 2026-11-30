@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amigo Oculto</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+      min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px;
+      background: linear-gradient(rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.88)),
+                  url('https://unsplash.com') center/cover fixed;
+    }
+    .card {
+      width: 100%; max-width: 420px; background: rgba(255, 255, 255, 0.96);
+      padding: 32px; border-radius: 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+      color: #1e293b; text-align: center;
+    }
+    h2 { color: #b91c1c; margin-bottom: 10px; }
+    p.sub { color: #64748b; font-size: 0.95rem; margin-bottom: 20px; }
+    input {
+      width: 100%; padding: 14px; margin-bottom: 12px; border: 2px solid #cbd5e1;
+      border-radius: 10px; font-size: 1rem; text-align: center;
+    }
+    input:focus { outline: none; border-color: #b91c1c; }
+    button {
+      width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem;
+      font-weight: 600; cursor: pointer; background: #b91c1c; color: white;
+    }
+    button:hover { background: #991b1b; }
+    .resultado-box {
+      margin-top: 22px; padding: 24px; background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+      color: white; border-radius: 14px; display: none;
+    }
+    .resultado-box h1 { margin-top: 8px; font-size: 1.9rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>🎁 Amigo Oculto</h2>
+    <p class="sub">Digite seu número de WhatsApp com DDD para ver quem você tirou</p>
+
+    <div id="area-busca">
+      <input type="tel" id="telefone" placeholder="Ex: 91988887777" onkeypress="if(event.key==='Enter') verAmigo()">
+      <button onclick="verAmigo()">Descobrir Amigo Oculto</button>
+    </div>
+
+    <div id="box-resultado" class="resultado-box">
+      <p>Olá, <strong id="seu-nome"></strong>! Seu amigo oculto é:</p>
+      <h1 id="amigo-escolhido"></h1>
+    </div>
+  </div>
+
+  <script>
+    // 1. CADASTRE AQUI OS PARTICIPANTES (somente números no telefone, com DDD)
+    const PARTICIPANTES = [
+      { nome: "Bianca", telefone: "94992702748" },
+      { nome: "Batista", telefone: "94992261767" },
+      { nome: "Gessilene", telefone: "94984512106" },
+      { nome: "Gelson", telefone: "94984333958" },
+      { nome: "Daniela do batista", telefone: "99991837543" }
+    ];
+
+    // Mude esse número se quiser gerar um sorteio diferente no futuro
+    const SEMENTE_SORTEIO = 2026;
+
+    function normalizarTelefone(tel) {
+      let limpo = tel.replace(/\D/g, "");
+      if (limpo.startsWith("55") && limpo.length >= 12) {
+        limpo = limpo.substring(2);
+      }
+      return limpo;
+    }
+
+    // Embaralhamento determinístico: gera sempre o mesmo sorteio em todos os celulares
+    function gerarPares() {
+      const lista = [...PARTICIPANTES];
+      let seed = SEMENTE_SORTEIO;
+
+      function aleatorioFixo() {
+        seed = (seed * 9301 + 49297) % 233280;
+        return seed / 233280;
+      }
+
+      for (let i = lista.length - 1; i > 0; i--) {
+        const j = Math.floor(aleatorioFixo() * (i + 1));
+        [lista[i], lista[j]] = [lista[j], lista[i]];
+      }
+
+      const pares = {};
+      for (let i = 0; i < lista.length; i++) {
+        const atual = lista[i];
+        const proximo = lista[(i + 1) % lista.length];
+        pares[atual.telefone] = {
+          nome: atual.nome,
+          tirou: proximo.nome
+        };
+      }
+      return pares;
+    }
+
+    function mostrarTelaResultado(dados) {
+      document.getElementById("area-busca").style.display = "none";
+      document.getElementById("seu-nome").innerText = dados.nome;
+      document.getElementById("amigo-escolhido").innerText = dados.tirou;
+      document.getElementById("box-resultado").style.display = "block";
+    }
+
+    function verAmigo() {
+      const tel = normalizarTelefone(document.getElementById("telefone").value);
+      if (tel.length < 10) {
+        alert("Digite o número completo com DDD (ex: 91988887777).");
+        return;
+      }
+
+      const pares = gerarPares();
+      const resultado = pares[tel];
+
+      if (!resultado) {
+        alert("Esse número não está na lista do amigo oculto.");
+        return;
+      }
+
+      // Salva no localStorage para travar o resultado nesse aparelho
+      localStorage.setItem("amigo_oculto_resultado", JSON.stringify(resultado));
+      mostrarTelaResultado(resultado);
+    }
+
+    // Ao abrir o link novamente, já mostra o amigo salvo sem pedir o telefone
+    window.onload = function () {
+      const salvo = localStorage.getItem("amigo_oculto_resultado");
+      if (salvo) {
+        mostrarTelaResultado(JSON.parse(salvo));
+      }
+    };
+  </script>
+</body>
+</html>
